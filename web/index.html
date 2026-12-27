@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhishGuard — URL Safety Checker</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --card: #131a2e;
+    --border: #253052;
+    --text: #eef2ff;
+    --muted: #9aa7c7;
+    --accent: #60a5fa;
+    --safe: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #172242 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    background: rgba(96, 165, 250, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+  header p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: #0c1222;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    color: #071120;
+    border: none;
+    border-radius: 10px;
+    padding: 0 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.primary:hover { filter: brightness(1.08); }
+  button.primary:disabled { opacity: 0.6; cursor: wait; }
+  .samples {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .samples span { color: var(--muted); font-size: 12px; }
+  .chip {
+    background: #0c1222;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .error {
+    margin-top: 16px;
+    color: #fca5a5;
+    font-size: 14px;
+    display: none;
+  }
+  .result {
+    margin-top: 22px;
+    border-top: 1px solid var(--border);
+    padding-top: 22px;
+    display: none;
+  }
+  .verdict-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+  .verdict { font-size: 24px; font-weight: 800; }
+  .risk-num { font-size: 20px; font-weight: 700; }
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #0c1222;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; }
+  ul.reasons { margin-left: 18px; font-size: 14px; line-height: 1.6; }
+  .safe-note { color: #86efac; font-size: 14px; }
+  details {
+    margin-top: 16px;
+    background: #0c1222;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  td {
+    padding: 5px 4px;
+    border-bottom: 1px solid rgba(37, 48, 82, 0.5);
+  }
+  td:last-child { text-align: right; color: var(--accent); font-family: monospace; }
+  tr:last-child td { border-bottom: none; }
+  footer {
+    text-align: center;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Static Analysis &bull; ML Detector</div>
+      <h1>PhishGuard</h1>
+      <p>Paste any suspicious link to estimate phishing risk and see plain-English reasons why it was flagged.</p>
+    </header>
+
+    <div class="card">
+      <form id="check-form" class="input-row">
+        <input id="url-input" type="text" placeholder="https://example.com/login" autocomplete="off" />
+        <button id="check-btn" class="primary" type="submit">Check Link</button>
+      </form>
+
+      <div class="samples">
+        <span>Try:</span>
+        <button type="button" class="chip" data-url="https://github.com/login">github.com/login</button>
+        <button type="button" class="chip" data-url="https://www.google.com/search?q=georgia+tech">google.com/search</button>
+        <button type="button" class="chip" data-url="https://login.38.47.116.64.sslip.io/v3/signin/identifier?continue=https://accounts.google.com/">sslip.io scam</button>
+        <button type="button" class="chip" data-url="http://jmks4cdrun-ylpxtpli-7r4p8g-jmk80c.pages.dev/">pages.dev scam</button>
+      </div>
+
+      <div id="error" class="error"></div>
+
+      <div id="result" class="result">
+        <div class="verdict-row">
+          <div id="verdict" class="verdict"></div>
+          <div id="risk-num" class="risk-num"></div>
+        </div>
+        <div class="bar-bg"><div id="bar-fill" class="bar-fill"></div></div>
+
+        <h3>Why</h3>
+        <div id="reasons-box"></div>
+
+        <details>
+          <summary>See extracted URL clues</summary>
+          <table id="clues-table"></table>
+        </details>
+      </div>
+    </div>
+
+    <footer>Static analysis only &mdash; PhishGuard never visits or fetches submitted URLs.</footer>
+  </div>
+
+<script>
+  const form = document.getElementById("check-form");
+  const input = document.getElementById("url-input");
+  const btn = document.getElementById("check-btn");
+  const errBox = document.getElementById("error");
+  const resultBox = document.getElementById("result");
+
+  const colorMap = {
+    "Safe": "#22c55e",
+    "Suspicious": "#f59e0b",
+    "Likely Phishing": "#ef4444",
+  };
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      input.value = chip.dataset.url;
+      checkUrl(chip.dataset.url);
+    });
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    checkUrl(input.value);
+  });
+
+  async function checkUrl(url) {
+    errBox.style.display = "none";
+    const trimmed = url.trim();
+    if (!trimmed) {
+      errBox.textContent = "Please paste a URL first.";
+      errBox.style.display = "block";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+
+    try {
+      const res = await fetch("/predict/url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Something went wrong.");
+
+      const color = colorMap[data.verdict] || "#60a5fa";
+      document.getElementById("verdict").textContent = data.verdict;
+      document.getElementById("verdict").style.color = color;
+      document.getElementById("risk-num").textContent = `${data.risk_percent}% risk`;
+      document.getElementById("risk-num").style.color = color;
+
+      const bar = document.getElementById("bar-fill");
+      bar.style.background = color;
+      bar.style.width = `${Math.max(3, data.risk_percent)}%`;
+
+      const rBox = document.getElementById("reasons-box");
+      if (data.reasons.length === 0) {
+        rBox.innerHTML = `<p class="safe-note">No obvious structural red flags detected.</p>`;
+      } else {
+        const ul = document.createElement("ul");
+        ul.className = "reasons";
+        data.reasons.forEach(r => {
+          const li = document.createElement("li");
+          li.textContent = r;
+          ul.appendChild(li);
+        });
+        rBox.innerHTML = "";
+        rBox.appendChild(ul);
+      }
+
+      const table = document.getElementById("clues-table");
+      table.innerHTML = "";
+      Object.entries(data.features).forEach(([k, v]) => {
+        const tr = document.createElement("tr");
+        const td1 = document.createElement("td");
+        td1.textContent = k;
+        const td2 = document.createElement("td");
+        td2.textContent = Number.isInteger(v) ? String(v) : v.toFixed(3);
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        table.appendChild(tr);
+      });
+
+      resultBox.style.display = "block";
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Check Link";
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Raw downloaded datasets (reproducible via src/fetch_data.py)
+data/
+.tranco/
+
+# Large model checkpoints (tiny ~2 KB models/url_model.joblib IS tracked for CI/deploy)
+*.pt
+*.pth
+
+# Python / env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
