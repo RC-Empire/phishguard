@@ -111,7 +111,7 @@ def extract_features(url: str) -> dict[str, float]:
 
 def explain_url(url: str) -> list[str]:
     """Return plain-English reasons why a URL looks suspicious."""
-    scheme, host, full_lower = parse_host(url)
+    scheme, _, full_lower = parse_host(url)
     f = extract_features(url)
     reasons: list[str] = []
 
