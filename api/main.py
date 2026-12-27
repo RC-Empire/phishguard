@@ -3,8 +3,9 @@
 Safe by design: purely static URL parsing, NEVER visits submitted URLs.
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -14,7 +15,7 @@ from pydantic import BaseModel
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from features import explain_url, extract_features  # noqa: E402
+from features import explain_url, extract_features
 
 MODEL_PATH = ROOT / "models" / "url_model.joblib"
 INDEX_PATH = ROOT / "web" / "index.html"

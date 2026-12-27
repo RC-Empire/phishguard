@@ -4,8 +4,9 @@ Safe by design: this script ONLY downloads public text lists.
 It NEVER visits any suspicious URL.
 """
 
-from pathlib import Path
 import random
+from pathlib import Path
+
 import pandas as pd
 import requests
 from tranco import Tranco

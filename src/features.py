@@ -58,8 +58,7 @@ def parse_host(url: str) -> tuple[str, str, str]:
         parsed = urlparse(raw)
         scheme = parsed.scheme.lower()
     host = (parsed.hostname or "").lower()
-    if host.startswith("www."):
-        host = host[4:]
+    host = host.removeprefix("www.")
     return scheme, host, raw.lower()
 
 
